@@ -7,7 +7,7 @@
 #   conda env update -f environment.yml --prune
 #
 # GDAL se instala desde conda-forge (lo necesita etl/tif_to_h3_parquet.py).
-# Los paquetes de Python vienen de requirements.txt (versiones exactas de uv.lock).
+# Los paquetes de Python vienen de requirements.txt (versiones exactas).
 name: geoagent
 channels:
   - conda-forge
@@ -17,4 +17,3 @@ dependencies:
   - pip
   - pip:
       - -r requirements.txt
-      - -e .

@@ -34,6 +34,7 @@ vez que corre). No necesita GDAL como binario aparte — DuckDB lee GeoJSON
 directamente.
 """
 import argparse
+import os
 import sys
 
 import duckdb
@@ -55,6 +56,7 @@ def main():
     p.add_argument("--layer", default=None,
                     help="Nombre del layer, para GeoPackage/FileGDB con varias capas")
     args = p.parse_args()
+    os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
 
     con = duckdb.connect()
     con.execute("INSTALL spatial; LOAD spatial;")

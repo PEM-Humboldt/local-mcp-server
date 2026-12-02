@@ -4,7 +4,7 @@ Scripts **offline** que preparan los datos que sirve el servidor MCP. Se
 corren una vez por dataset (o cuando el dato fuente cambia), nunca en tiempo
 de consulta. Su salida va a `data/`, que es lo que lee el servidor.
 
-> No confundir con las *tools* MCP de `geoagent_mcp/tools/`: esas son las
+> No confundir con las *tools* MCP de `tools.py`: esas son las
 > funciones que el agente llama en vivo; estos scripts solo producen archivos.
 
 | Script | Entrada | Salida | Modelo |

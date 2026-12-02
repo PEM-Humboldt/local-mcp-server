@@ -7,9 +7,9 @@ Opcionalmente también expone una base PostgreSQL/PostGIS de solo lectura.
 
 El repositorio tiene dos partes independientes:
 
-| Carpeta | Qué es | Cuándo se usa |
+| Parte | Qué es | Cuándo se usa |
 |---|---|---|
-| [`geoagent_mcp/`](geoagent_mcp/) | **El servidor MCP**: las tools que el agente llama (`query`, `compute_area`…) | Siempre, mientras la app está en uso |
+| [`server.py`](server.py) + [`tools.py`](tools.py) | **El servidor MCP**: `server.py` lo configura y lo arranca; `tools.py` tiene las tools que el agente llama (`query`, `compute_area`…) | Siempre, mientras la app está en uso |
 | [`etl/`](etl/) | **Conversores a H3**: raster/vector → `.parquet` H3 | Una sola vez por dataset, offline |
 
 > Este servidor es una pieza del ecosistema geo-agent. Para entender el
@@ -55,7 +55,7 @@ flowchart TD
 
     subgraph Repo["local-mcp-server"]
         direction TB
-        Tools["geoagent_mcp/ — tools MCP<br/>list_local_datasets · get_local_schema · query<br/>get_stac_details · compute_area<br/>summarize_by_category · join_datasets_by_h3<br/>register_hex_tiles · get_hex_tile_status<br/>(opcional) list_pg_tables · get_pg_schema · query_pg"]
+        Tools["tools.py — tools MCP<br/>list_local_datasets · get_local_schema · query<br/>get_stac_details · compute_area<br/>summarize_by_category · join_datasets_by_h3<br/>register_hex_tiles · get_hex_tile_status<br/>(opcional) list_pg_tables · get_pg_schema · query_pg"]
         Engine[("DuckDB<br/>+ extensiones h3, spatial")]
         Data[("data/*.parquet<br/>H3-indexado")]
         Tiles[("tiles/<br/>*.geojson + *.json (metadatos)")]
@@ -95,30 +95,21 @@ por MCP. Como la página (p. ej. `localhost:8000`) y el servidor
 
 ```
 local-mcp-server/
-├── geoagent_mcp/          ← EL SERVIDOR MCP
-│   ├── __main__.py        arranque: app HTTP, ruta /tiles, CORS, uvicorn
-│   ├── config.py          variables de entorno (.env)
-│   ├── server.py          instancia FastMCP compartida
-│   ├── db.py              conexiones DuckDB y descubrimiento de parquet
-│   ├── pg.py              utilidades de Postgres (opcional)
-│   ├── prompts.py         prompt MCP "geospatial-analyst"
-│   └── tools/             tools MCP, una por tema
-│       ├── catalog.py     list_local_datasets, get_local_schema, get_stac_details
-│       ├── query.py       query
-│       ├── analysis.py    compute_area, summarize_by_category, join_datasets_by_h3
-│       ├── hex_tiles.py   register_hex_tiles, get_hex_tile_status
-│       └── postgres.py    list_pg_tables, get_pg_schema, query_pg
-├── etl/                   ← CONVERSORES A H3 (offline)
-├── data/                  parquet H3 que sirve el servidor (no se versiona)
-├── data_raw/              insumos crudos: geojson, shp, tif (no se versiona)
-├── tests/                 tests de humo de las tools
+├── server.py              ← EL SERVIDOR MCP: configuración (.env), instancia MCP,
+│                            conexiones DuckDB/Postgres, prompt y arranque HTTP
+├── tools.py               ← LAS TOOLS que el agente llama (catálogo, query,
+│                            análisis, hexágonos, Postgres)
+├── etl/                   ← CONVERSORES A H3 (offline, separados del servidor)
+│   ├── tif_to_h3_parquet.py      raster (COG/GeoTIFF) → parquet H3
+│   └── vector_to_h3_parquet.py   polígonos → parquet H3
 ├── pg-guide.md            notas de dominio de la base Postgres para el LLM
 ├── .env.example           plantilla de configuración
 ├── environment.yml        ambiente conda (Python + GDAL + requirements.txt)
-├── requirements.txt       versiones exactas para pip (generado desde uv.lock)
-├── pyproject.toml         dependencias (rangos) y metadatos del paquete
-└── uv.lock                fuente de verdad de las versiones exactas probadas
+└── requirements.txt       dependencias de Python con versiones exactas
 ```
+
+Carpetas que se crean al usarlo y no se versionan: `data/` (parquet H3 que
+sirve el servidor), `data_raw/` (insumos crudos), `tiles/` (GeoJSON temporales).
 
 ## 1. Instalar
 
@@ -158,34 +149,19 @@ cd local-mcp-server
 python3 -m venv .venv                     # .venv está en .gitignore
 source .venv/bin/activate                 # Windows: .venv\Scripts\activate
 pip install -r requirements.txt           # versiones exactas probadas
-pip install -e . --no-deps                # el paquete geoagent_mcp, en modo editable
 
 sudo apt install gdal-bin                 # Ubuntu/Debian; solo para rasters
 ```
 
 Cada vez que abras una terminal nueva: `source .venv/bin/activate`.
 
-### Opción C — uv
-
-Si usas [uv](https://docs.astral.sh/uv/), crea `.venv` directamente desde
-`uv.lock`:
-
-```bash
-cd local-mcp-server
-uv sync --all-extras
-source .venv/bin/activate                 # o antepón "uv run" a cada comando
-```
-
-GDAL también va aparte (`sudo apt install gdal-bin`).
-
 ### Comprobar la instalación
 
 Con el ambiente activado:
 
 ```bash
-python -c "import geoagent_mcp, duckdb; print('ok', duckdb.__version__)"
-gdalinfo --version          # solo si vas a convertir rasters
-pytest -q                   # 7 passed
+python -c "import duckdb, mcp; print('ok', duckdb.__version__)"
+gdalinfo --version          # solo para convertir rasters
 ```
 
 Configuración (opcional — todo tiene valores por defecto):
@@ -336,7 +312,7 @@ Antioquia?"*: `list_local_datasets` → `get_local_schema` en ambos datasets →
 ## 3. Levantar el servidor MCP
 
 ```bash
-python -m geoagent_mcp           # o simplemente: geoagent-mcp
+python server.py
 ```
 
 ```
@@ -385,7 +361,7 @@ PG_DSN=postgresql://<usuario>:<contraseña>@<host>:<puerto>/<base_de_datos>
 y levanta el servidor normalmente:
 
 ```bash
-python -m geoagent_mcp
+python server.py
 # ...
 # Postgres: conectado, 56 tablas/vistas legibles
 ```
@@ -427,21 +403,18 @@ npx @modelcontextprotocol/inspector
 # Transport: Streamable HTTP · URL: http://localhost:8001/mcp
 ```
 
-## 5. Tests
+## 5. Editar este repositorio
 
-```bash
-pytest -q            # con el ambiente activado
-```
-
-Los tests crean datasets H3 diminutos en una carpeta temporal y verifican
-que cada tool se registre y responda. La primera vez DuckDB descarga las
-extensiones `h3` y `spatial` (necesita internet).
-
-## 6. Editar este repositorio
-
-Antes de cambiar algo, lee la guía
-[Cómo editar los repositorios](https://github.com/paomon5/geo-agent-LIB/blob/main/docs/09-como-editar-los-repositorios.md)
+Antes de cambiar algo, leer la guía
+[Cómo editar los repositorios](https://github.com/PEM-Humboldt/geo-agent-LIB/blob/main/docs/07-como-editar-los-repositorios.md)
 de geo-agent-LIB. Lo esencial para este repo:
+
+- **Dónde va cada cambio.** Agregar o modificar una tool se hace en
+  `tools.py`: basta con una función decorada con `@mcp.tool()`, y su
+  docstring es la descripción que lee el LLM. Configuración, conexiones,
+  prompt y arranque están en `server.py`. Las dos partes deben compartir la
+  misma instancia `mcp`; por eso el final de `server.py` arranca desde el
+  módulo `server` y no llama `main()` directamente (ver el comentario ahí).
 
 - **Renombrar, quitar o cambiar los parámetros de una tool** obliga a revisar
   `system-prompt.md` y la documentación de geo-agent-LIB. Nunca renombres
@@ -452,14 +425,8 @@ de geo-agent-LIB. Lo esencial para este repo:
   que menciona algunos datasets por nombre.
 - **Cambiar el puerto o la URL** obliga a revisar `mcp_url` en
   `layers-input.json`.
-- **Cambiar dependencias:** edita los rangos en `pyproject.toml` y regenera los
-  archivos de versiones exactas (requiere [uv](https://docs.astral.sh/uv/)):
-
-  ```bash
-  uv lock --upgrade-package <paquete>        # o: uv lock --upgrade (todo)
-  uv export --format requirements-txt --all-extras --no-hashes --no-emit-project -o requirements.txt
-  pytest -q
-  ```
-
-  Haz commit de `pyproject.toml`, `uv.lock` y `requirements.txt` juntos, y
-  anota el cambio en `CHANGELOG.md`.
+- **Cambiar dependencias:** editar la versión en `requirements.txt`,
+  actualizar el ambiente (`conda env update -f environment.yml --prune` o
+  `pip install -r requirements.txt`), levantar el servidor y repetir las
+  preguntas de prueba de la app. DuckDB se cambia solo de forma deliberada:
+  la extensión `h3` se publica por versión de DuckDB.

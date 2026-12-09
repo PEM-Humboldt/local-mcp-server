@@ -15,7 +15,7 @@ Ejemplos:
 
     # Desde un item STAC (resuelve el href del asset automáticamente)
     python etl/tif_to_h3_parquet.py \\
-        --stac-item http://172.191.168.255:8082/collections/Coberturas/items/2020 \\
+        --stac-item http://<direccion.stac>/collections/Coberturas/items/2020 \\
         --output data/coberturas_h8.parquet \\
         --resolution 8 \\
         --labels "1=Natural,2=Secundaria,3=Transformada"

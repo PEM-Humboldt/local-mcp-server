@@ -1,4 +1,4 @@
-# etl/ — conversión de datos geoespaciales a parquet H3
+# Conversión de datos geoespaciales a parquet H3
 
 Scripts **offline** que preparan los datos que sirve el servidor MCP. Se
 corren una vez por dataset (o cuando el dato fuente cambia), nunca en tiempo

@@ -189,7 +189,7 @@ una resolución H3 gruesa (h6, ~36 km²/celda):
 
 ```bash
 python etl/tif_to_h3_parquet.py \
-    --stac-item http://172.191.168.255:8082/collections/Coberturas/items/2020 \
+    --stac-item http://<direccion.stac>/collections/Coberturas/items/2020 \
     --output data/coberturas_h6.parquet \
     --resolution 6 \
     --labels "1=Natural,2=Secundaria,3=Transformada"
@@ -200,7 +200,7 @@ boettiger-lab):
 
 ```bash
 python etl/tif_to_h3_parquet.py \
-    --stac-item http://172.191.168.255:8082/collections/Coberturas/items/2020 \
+    --stac-item http://<direccion.stac>/collections/Coberturas/items/2020 \
     --output data/coberturas_h8.parquet \
     --resolution 8 --parent-resolutions "6,0" \
     --labels "1=Natural,2=Secundaria,3=Transformada"
@@ -216,7 +216,7 @@ El mismo comando sirve para la colección `Humedales` (clase única
 
 ```bash
 python etl/tif_to_h3_parquet.py \
-    --stac-item http://172.191.168.255:8082/collections/Humedales/items/Humedales30 \
+    --stac-item http://<direccion.stac>/collections/Humedales/items/Humedales30 \
     --output data/humedales_h8.parquet \
     --resolution 8 --parent-resolutions "6,0" \
     --labels "1=Humedal"

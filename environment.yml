@@ -1,0 +1,19 @@
+# Ambiente conda para local-mcp-server (servidor MCP + conversores ETL).
+#
+#   conda env create -f environment.yml
+#   conda activate geoagent
+#
+# Para actualizarlo después de cambios en requirements.txt:
+#   conda env update -f environment.yml --prune
+#
+# GDAL se instala desde conda-forge (lo necesita etl/tif_to_h3_parquet.py).
+# Los paquetes de Python vienen de requirements.txt (versiones exactas).
+name: geoagent
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  - gdal>=3.8
+  - pip
+  - pip:
+      - -r requirements.txt

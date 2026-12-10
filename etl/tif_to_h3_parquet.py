@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """
-to_h3_parquet.py — Convierte un raster COG (local, remoto, o resuelto desde
-un item STAC) en parquet indexado en H3. Corre 100% en local: no sube ni
-descarga nada a S3, no requiere Kubernetes.
+tif_to_h3_parquet.py — Convierte un raster COG (local, remoto, o resuelto desde
+un item STAC) en parquet indexado en H3.
 
 Estrategia (ver docs/mcp-data-server/h3-guide.md del repo geo-agent para el
 porqué de este modelo de datos): el raster se recorre por ventanas de
@@ -15,21 +14,21 @@ continuos), como exige el modelo "un row por hex" del resto del ecosistema.
 Ejemplos:
 
     # Desde un item STAC (resuelve el href del asset automáticamente)
-    python to_h3_parquet.py \\
-        --stac-item http://172.191.168.255:8082/collections/Coberturas/items/2020 \\
+    python etl/tif_to_h3_parquet.py \\
+        --stac-item http://<direccion.stac>/collections/Coberturas/items/2020 \\
         --output data/coberturas_h8.parquet \\
         --resolution 8 \\
         --labels "1=Natural,2=Secundaria,3=Transformada"
 
     # Desde una URL de COG directa, dato continuo (promedio en vez de moda)
-    python to_h3_parquet.py \\
+    python etl/tif_to_h3_parquet.py \\
         --source https://.../elevation.tif \\
         --output data/elevation_h8.parquet \\
         --resolution 8 --agg avg --value-column elevation_m
 
     # Desde un archivo local — --source también acepta rutas locales,
     # no solo URLs. No requiere red en absoluto.
-    python to_h3_parquet.py \\
+    python etl/tif_to_h3_parquet.py \\
         --source /ruta/local/mi_raster.tif \\
         --output data/mi_raster_h8.parquet \\
         --resolution 8

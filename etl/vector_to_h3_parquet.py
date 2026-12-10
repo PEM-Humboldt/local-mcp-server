@@ -7,7 +7,7 @@ cada (feature, hexágono) que esa geometría cubre. Es el mismo modelo de
 páramos, cuencas, áreas protegidas, etc. (ver h3-guide.md, sección
 "Vector datasets").
 
-A diferencia del raster (to_h3_parquet.py: una fila por hexágono, con un
+A diferencia del raster (tif_to_h3_parquet.py: una fila por hexágono, con un
 valor YA agregado), aquí cada fila conserva el hexágono + los atributos
 del feature original (nombre, código...), porque un mismo polígono puede
 cubrir miles de hexágonos — hay que deduplicar por _cng_fid al sumar
@@ -16,15 +16,15 @@ atributos (ver h3-guide.md, "Problem 1 — Tiling").
 Ejemplos:
 
     # Departamentos, conservando solo nombre y código
-    python vector_to_h3_parquet.py \\
-        --source data_previa/departamentos.geojson \\
+    python etl/vector_to_h3_parquet.py \\
+        --source data_raw/departamentos.geojson \\
         --output data/departamentos_h8.parquet \\
         --resolution 8 --parent-resolutions "6,0" \\
         --keep-columns dpto_cnmbr,dpto_ccdgo
 
     # Páramos
-    python vector_to_h3_parquet.py \\
-        --source data_previa/paramos.geojson \\
+    python etl/vector_to_h3_parquet.py \\
+        --source data_raw/paramos.geojson \\
         --output data/paramos_h8.parquet \\
         --resolution 8 --parent-resolutions "6,0" \\
         --keep-columns NM_UA,COD_CMPLJ,Area_Ha
@@ -34,6 +34,7 @@ vez que corre). No necesita GDAL como binario aparte — DuckDB lee GeoJSON
 directamente.
 """
 import argparse
+import os
 import sys
 
 import duckdb
@@ -55,6 +56,7 @@ def main():
     p.add_argument("--layer", default=None,
                     help="Nombre del layer, para GeoPackage/FileGDB con varias capas")
     args = p.parse_args()
+    os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
 
     con = duckdb.connect()
     con.execute("INSTALL spatial; LOAD spatial;")

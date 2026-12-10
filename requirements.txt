@@ -1,6 +1,15 @@
-mcp
-duckdb==1.5.4
-uvicorn
-tabulate
-pandas
-requests
+# Dependencias de local-mcp-server (servidor + conversores de etl/).
+# Versiones exactas probadas. Instalar con: pip install -r requirements.txt
+#
+# DuckDB: la extensión comunitaria `h3` se publica por versión de DuckDB;
+# cambiar su versión solo de forma deliberada y probando.
+
+mcp==1.30.0
+duckdb==1.5.6
+uvicorn==0.55.0
+starlette==1.10.0
+pandas==3.1.2
+tabulate==0.10.0          # requerido por DataFrame.to_markdown()
+psycopg[binary]==3.3.9    # solo se usa si PG_DSN está definido
+python-dotenv==1.2.4
+requests==2.34.2          # etl/tif_to_h3_parquet.py (descarga de items STAC)
